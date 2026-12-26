@@ -45,7 +45,7 @@ export async function createLevelSong(baseId: string, level: LevelSpec): Promise
   const title = `${baseTitle} · Nivel ${level.n}: ${level.title}`;
   const levelId = levelSongId(baseId, level.n);
   const { source, chords } = buildLevelSource(baseSong.source, level, title);
-  saveSong({ id: levelId, title, artist: baseSong.artist, source, updatedAt: 0, audio: baseSong.audio ? { ...baseSong.audio } : null });
+  saveSong({ id: levelId, title, artist: baseSong.artist, source, updatedAt: 0, audio: baseSong.audio ? { ...baseSong.audio } : null, youtube: baseSong.youtube });
   if (baseSong.audio) {
     try {
       await copyTrack(baseId, levelId);

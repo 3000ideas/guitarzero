@@ -200,11 +200,18 @@ function cleanAudio(audio: unknown): AudioTrackInfo | null | undefined {
   };
 }
 
+function cleanYoutube(v: unknown): StoredSong['youtube'] {
+  if (!isRecord(v) || typeof v.id !== 'string' || !/^[\w-]{11}$/.test(v.id)) return undefined;
+  return { id: v.id, offsetSec: typeof v.offsetSec === 'number' && Number.isFinite(v.offsetSec) ? v.offsetSec : 0 };
+}
+
 function cleanSong(s: StoredSong): StoredSong {
   const clean: StoredSong = { id: s.id, title: s.title, artist: s.artist, source: s.source, updatedAt: s.updatedAt };
   const audio = cleanAudio(s.audio);
   if (audio !== undefined) clean.audio = audio;
   if (typeof s.tab === 'string' && s.tab !== '') clean.tab = s.tab;
+  const youtube = cleanYoutube(s.youtube);
+  if (youtube) clean.youtube = youtube;
   return clean;
 }
 
@@ -269,6 +276,8 @@ export function saveSong(song: StoredSong): StoredSong {
   // The tablature is kept when the caller (the editor's autosave) does not know about it.
   const tab = typeof song.tab === 'string' ? song.tab : at >= 0 ? songs[at].tab : undefined;
   if (typeof tab === 'string' && tab !== '') stored.tab = tab;
+  const youtube = song.youtube === undefined ? (at >= 0 ? songs[at].youtube : undefined) : cleanYoutube(song.youtube);
+  if (youtube) stored.youtube = youtube;
   if (at >= 0) songs[at] = stored;
   else songs.push(stored);
   writeUserSongs(songs);
@@ -313,6 +322,7 @@ export function duplicateSong(id: string): StoredSong {
     source: withSourceTitle(original.source, title),
     updatedAt: 0,
     audio: original.audio,
+    youtube: original.youtube,
   });
   void copyTrack(id, copy.id).catch(reportTrackError('copiar'));
   return copy;

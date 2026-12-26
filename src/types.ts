@@ -163,6 +163,8 @@ export interface StoredSong {
   audio?: AudioTrackInfo | null;
   /** Plain-text guitar tablature (see song/tab.ts): a song with this is shown in the «Tablatura» screen. */
   tab?: string;
+  /** YouTube video that sounds in «Seguir»; `offsetSec` = video time of the chart's beat 0. */
+  youtube?: { id: string; offsetSec: number };
 }
 
 /** One beat of an automatic chord transcription (dsp/chordTranscribe.ts). */

@@ -54,7 +54,7 @@ export async function createEasySong(songId: string, audio: EasyAudio | null = n
     quiet = quietBeats(audio.samples, audio.sampleRate, parseSong(baseSong.source).song, baseSong.audio.offsetSec);
   }
   const result = buildEasySource(baseSong.source, { ...options, quiet, title });
-  saveSong({ id, title, artist: baseSong.artist, source: result.source, updatedAt: 0, audio: baseSong.audio ? { ...baseSong.audio } : null });
+  saveSong({ id, title, artist: baseSong.artist, source: result.source, updatedAt: 0, audio: baseSong.audio ? { ...baseSong.audio } : null, youtube: baseSong.youtube });
   if (baseSong.audio) {
     try {
       await copyTrack(baseId, id);

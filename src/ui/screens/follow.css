@@ -120,8 +120,64 @@
   gap: 6px;
 }
 
+.follow-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: 8px;
+}
+
+/* The YouTube video, beside the grid (above it on a narrow screen). Never smaller than 200 px: YouTube requires it. */
+.follow-video {
+  flex: 0 0 clamp(240px, 28vw, 440px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.follow-video[hidden] {
+  display: none;
+}
+
+.follow-video-host {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  background: #000;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.follow-video-host iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.follow-sync {
+  justify-content: center;
+}
+
+@media (orientation: portrait), (max-width: 700px) {
+  .follow-body {
+    flex-direction: column;
+  }
+
+  .follow-video {
+    order: -1;
+    flex: 0 0 auto;
+  }
+
+  .follow-video-host {
+    aspect-ratio: auto;
+    height: 200px;
+  }
+}
+
 .follow-grid {
   flex: 1 1 auto;
+  min-width: 0;
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr));
