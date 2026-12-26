@@ -150,9 +150,13 @@ export function installBundledCharts(charts: readonly BundledChart[] = BUNDLED_C
     const existing = getSong(c.id);
     if (existing) {
       if (getFlag(flagName(c))) continue;
-      // An untouched earlier text is replaced; an edited one only gets the video.
-      const source = c.legacy?.includes(existing.source) ? c.source : existing.source;
-      saveSong({ ...existing, source, youtube: existing.youtube ?? c.youtube });
+      if (existing.source === c.source || c.legacy?.includes(existing.source)) {
+        saveSong({ ...existing, source: c.source, youtube: existing.youtube ?? c.youtube });
+      } else {
+        // Edited by the user: kept as it is (its timing would not match the video); the video version is added beside it.
+        const title = `${c.title} (vídeo)`;
+        saveSong({ id: `${c.id}-video`, title, artist: c.artist, source: c.source.replace(/^title:.*$/m, `title: ${title}`), updatedAt: 0, youtube: c.youtube });
+      }
     } else {
       if (installedBefore(c)) continue; // deleted by the user: leave it deleted
       const entry: StoredSong = { id: c.id, title: c.title, artist: c.artist, source: c.source, updatedAt: 0, youtube: c.youtube };

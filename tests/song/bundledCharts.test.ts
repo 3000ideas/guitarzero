@@ -32,7 +32,7 @@ describe('Roxanne with its video', () => {
     expect(beatToSec(song.tempoSegments, song.bars[106].startBeat + 4) + (chart.youtube?.offsetSec ?? 0)).toBeCloseTo(189.46, 0);
   });
 
-  it('upgrades the untouched first version and only adds the video to an edited one', () => {
+  it('upgrades the untouched first version and leaves an edited one, adding the video version beside it', () => {
     const v1 = chart.legacy![0];
     saveSong({ id: chart.id, title: 'Roxanne', artist: 'The Police', source: v1, updatedAt: 0 });
     installBundledCharts();
@@ -42,7 +42,8 @@ describe('Roxanne with its video', () => {
     saveSong({ id: chart.id, title: 'Roxanne', artist: 'The Police', source: v1 + '# mío\n', updatedAt: 0 });
     installBundledCharts();
     expect(getSong(chart.id)?.source).toContain('# mío');
-    expect(getSong(chart.id)?.youtube?.id).toBe('3T1c7GkzRQQ');
+    expect(getSong(chart.id)?.youtube).toBeUndefined();
+    expect(getSong(`${chart.id}-video`)?.youtube?.id).toBe('3T1c7GkzRQQ');
   });
 
   it('keeps the video when the editor saves only the text, and copies it to a duplicate', () => {

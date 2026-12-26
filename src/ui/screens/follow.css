@@ -156,10 +156,15 @@
 }
 
 .follow-sync {
-  justify-content: center;
+  margin-top: 8px;
+  max-width: 16em;
 }
 
-@media (orientation: portrait), (max-width: 700px) {
+.follow-sync[hidden] {
+  display: none;
+}
+
+@media (orientation: portrait) {
   .follow-body {
     flex-direction: column;
   }
@@ -172,6 +177,54 @@
   .follow-video-host {
     aspect-ratio: auto;
     height: 200px;
+  }
+
+  .follow-grid.is-scroll {
+    padding-bottom: 8px;
+  }
+}
+
+/* A phone on its side: compact controls, so the video and the chords fit without scrolling. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .follow {
+    padding: 4px 8px;
+  }
+
+  .follow-controls,
+  .follow-toolbar {
+    gap: 4px;
+  }
+
+  .follow-title,
+  .follow-group-label {
+    display: none;
+  }
+
+  .follow-play {
+    min-width: 0;
+    min-height: 32px;
+    font-size: 14px;
+  }
+
+  .follow-group .btn,
+  .follow-chip,
+  .follow-speedbox,
+  .follow-speedbox select,
+  .follow-menu > summary {
+    min-height: 30px;
+    font-size: 12px;
+  }
+
+  .follow-video {
+    flex-basis: 240px;
+    min-height: 0;
+  }
+
+  .follow-video-host {
+    aspect-ratio: auto;
+    height: 100%;
+    max-height: 220px;
+    min-height: 0;
   }
 }
 

@@ -85,6 +85,9 @@ export const followScreen: Screen = {
     let video: YouTubePlayer | null = null;
     let videoLoading: Promise<YouTubePlayer | null> | null = null;
     let videoTimer = 0; // waits for the video to really start
+    let videoStarting = false; // asked to play, not playing yet
+    let videoMoved = false; // the position was changed here while the video was paused
+    let startSeq = 0; // a newer play / pause / seek / source change cancels a pending start
     const tracks: Partial<Record<Src, BackingTrack>> = {};
     const loading: Partial<Record<Src, Promise<BackingTrack | null>>> = {};
     let src: Src = audioInfo ? 'song' : youtube ? 'video' : 'chords';
@@ -217,6 +220,7 @@ export const followScreen: Screen = {
     const selInfo = h('span.follow-selinfo.muted.small', null, '');
     const titleEl = h('strong.follow-title', null, song.title || 'Canción');
     const sourceMenu = h('details.follow-menu', null, h('summary.btn.btn-sm', { title: 'Qué suena' }, '⋯'), h('div.follow-menu-body', null, h('label', null, h('span.muted.small', null, 'Qué suena'), srcSel)));
+    const menuBody = sourceMenu.querySelector('.follow-menu-body') as HTMLElement;
     sourceMenu.hidden = !audioInfo && !youtube;
     const videoHost = h('div.follow-video-host');
     const nudge = (delta: number): void => {
@@ -226,13 +230,11 @@ export const followScreen: Screen = {
       if (latest) saveSong({ ...latest, youtube: { ...youtube } });
       refresh(true);
     };
-    const videoPanel = h(
-      'div.follow-video',
-      null,
-      videoHost,
-      h('div.follow-row.follow-sync', null, h('span.muted.small', null, '¿Acordes desfasados?'), skipBtn('Antes', 'Los acordes se encienden antes', () => nudge(-VIDEO_NUDGE_SEC)), skipBtn('Después', 'Los acordes se encienden después', () => nudge(VIDEO_NUDGE_SEC))),
-    );
+    const syncRow = h('div.follow-row.follow-sync', null, h('span.muted.small', null, '¿Acordes desfasados?'), skipBtn('Antes', 'Los acordes se encienden antes', () => nudge(-VIDEO_NUDGE_SEC)), skipBtn('Después', 'Los acordes se encienden después', () => nudge(VIDEO_NUDGE_SEC)));
+    menuBody.appendChild(syncRow);
+    const videoPanel = h('div.follow-video', null, videoHost);
     videoPanel.hidden = src !== 'video';
+    syncRow.hidden = src !== 'video';
     const moreBtn = skipBtn('＋ compás', 'Añadir un compás al final del tramo', () => grow(1));
     const lessBtn = skipBtn('− compás', 'Quitar un compás del final del tramo', () => grow(-1));
     const clearBtn = skipBtn('✕ Quitar tramo', 'Quitar la selección: suena la canción entera', () => setRange(null));
@@ -366,10 +368,16 @@ export const followScreen: Screen = {
           window.clearTimeout(videoTimer);
           cancelCount(); // started from the video itself during the countdown
           setStatus('');
+          // Started with the video's own button: go where the app is, at the chosen speed.
+          if (!videoStarting && videoMoved) video?.seek(posSec + offsetFor('video'));
+          videoStarting = false;
+          videoMoved = false;
+          video?.setRate(rate);
           setPlayingUi(true);
         },
         onPaused: () => {
           if (disposed || src !== 'video' || !playing) return;
+          videoMoved = false;
           posSec = currentSec();
           setPlayingUi(false);
         },
@@ -389,10 +397,12 @@ export const followScreen: Screen = {
             return null;
           }
           video = player;
+          player.setRate(rate);
           return player;
         })
         .catch((err) => {
           console.warn('No se pudo preparar el vídeo', err);
+          videoLoading = null; // choosing the video again retries
           void videoFailed();
           return null;
         });
@@ -403,14 +413,21 @@ export const followScreen: Screen = {
     async function videoFailed(): Promise<void> {
       if (disposed || src !== 'video') return;
       window.clearTimeout(videoTimer);
+      video?.destroy();
+      video = null;
+      videoLoading = null;
+      videoStarting = false;
       await changeSource('chords');
       srcSel.value = 'chords';
       setStatus('No se puede usar el vídeo de YouTube ahora: suenan los acordes.');
     }
 
     async function startVideo(sec: number): Promise<void> {
+      const seq = ++startSeq;
+      videoStarting = true;
+      if (!playing) playBtn.textContent = '✕ Cancelar';
       const player = await loadVideo();
-      if (!player || disposed || src !== 'video') return;
+      if (!player || disposed || seq !== startSeq || src !== 'video') return;
       posSec = Math.max(0, Math.min(totalSec, sec));
       player.seek(posSec + offsetFor('video'));
       player.setRate(rate);
@@ -426,13 +443,15 @@ export const followScreen: Screen = {
 
     async function startAt(sec: number): Promise<void> {
       if (src === 'video') return startVideo(sec);
+      const seq = ++startSeq;
       const track = await ensureTrack();
-      if (!track || disposed) return;
+      if (!track || disposed || seq !== startSeq) return;
       try {
         await ctx.resume();
       } catch {
         /* the browser refuses until a gesture: play was one */
       }
+      if (seq !== startSeq) return;
       posSec = Math.max(0, Math.min(totalSec, sec));
       baseSec = posSec;
       baseWall = ctx.currentTime + START_DELAY_SEC;
@@ -441,6 +460,8 @@ export const followScreen: Screen = {
     }
 
     function stopSound(): void {
+      startSeq++;
+      videoStarting = false;
       for (const t of Object.values(tracks)) t?.stop();
       window.clearTimeout(videoTimer);
       video?.pause();
@@ -480,6 +501,7 @@ export const followScreen: Screen = {
         if (n === 0) {
           counting = false;
           countOverlay.hidden = true;
+          playBtn.textContent = '▶ Escuchar';
           void startAt(from);
           return;
         }
@@ -496,7 +518,7 @@ export const followScreen: Screen = {
         cancelCount();
         return;
       }
-      if (playing) {
+      if (playing || videoStarting) {
         pause();
         return;
       }
@@ -512,6 +534,9 @@ export const followScreen: Screen = {
       const target = Math.max(0, Math.min(totalSec, sec));
       if (playing) void startAt(target);
       else {
+        if (videoStarting) stopSound();
+        videoMoved = true;
+        playBtn.textContent = '▶ Escuchar';
         posSec = target;
         refresh(true);
       }
@@ -524,6 +549,7 @@ export const followScreen: Screen = {
       else stopSound();
       src = next;
       videoPanel.hidden = src !== 'video';
+      syncRow.hidden = src !== 'video';
       fillSpeeds();
       if (src === 'video') void loadVideo();
       if (was) await startAt(at);
@@ -536,6 +562,7 @@ export const followScreen: Screen = {
       if (sec >= end - 0.005) {
         if (loopBox.checked) {
           void startAt(loopStart());
+          if (src === 'video') raf = requestAnimationFrame(tick); // no new «playing» event may come
           return;
         }
         posSec = range ? barStart(range.a) : 0;
