@@ -19,6 +19,7 @@ import { practiceScreen } from './ui/screens/practice';
 import { followScreen } from './ui/screens/follow';
 import { tabScreen } from './ui/screens/tab';
 import { installBundledTabs } from './song/bundledTabs';
+import { installBundledCharts } from './song/bundledCharts';
 import { settingsScreen } from './ui/screens/settings';
 import { tunerScreen } from './ui/screens/tuner';
 import { downloadBundledAudio, installBundledEntries } from './song/bundled';
@@ -167,6 +168,7 @@ function boot(): void {
   // Songs that ship with their audio: library entries now (shown on the first render), audio in the background.
   void downloadBundledAudio(installBundledEntries());
   installBundledTabs();
+  installBundledCharts();
   const root = document.getElementById('app');
   if (!root) throw new Error('No se encontró el elemento #app');
   // One bar for the whole app (logo, menus, Practicar / Editar of the song), outside the root the router empties.
