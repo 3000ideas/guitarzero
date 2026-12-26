@@ -436,7 +436,7 @@ export const followScreen: Screen = {
       if (!playing) {
         // Some phones only let a video start from a tap on the video itself.
         videoTimer = window.setTimeout(() => {
-          if (!playing && !disposed && src === 'video') setStatus('Toca ▶ dentro del vídeo para empezar.');
+          if (!playing && !disposed && src === 'video') setStatus('Si sale un anuncio, espera o sáltalo. Si no arranca, toca ▶ dentro del vídeo.');
         }, 2500);
       }
     }

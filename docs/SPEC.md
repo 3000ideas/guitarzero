@@ -1645,3 +1645,11 @@ Para tocar siguiendo la canción, sin micrófono ni puntuación. Botón «Seguir
 - `StoredSong.tab`: texto de una tablatura (6 líneas por frase, la de arriba es la cuerda más fina). Lector: `src/song/tab.ts` (la columna es el tiempo; los números pegados como `171916` se parten en trastes de 2 cifras; «/» deslizar, «~» vibrato; se ignoran las líneas que no son de tablatura).
 - Pantalla «Tablatura»: cuerdas y trastes grandes y una marca que avanza sola (el número que toca AHORA en verde, el SIGUIENTE con borde naranja); velocidad 25–125 %, cuenta atrás, bucle por frases (tocar una frase; Mayús+clic para varias). Las notas suenan (cuerda pulsada, afinación estándar; botón «Sonido»). «¿Cómo se lee?» explica la tablatura.
 - Biblioteca: «Añadir tablatura» (pegar el texto). La app trae «Last Horizon (punteo)» de Brian May (`src/song/bundledTabs.ts`).
+
+### 26.6 YouTube video in «Seguir»
+
+A song may carry `StoredSong.youtube = { id, offsetSec }` (`offsetSec` = video time of beat 0). «Seguir» then offers «Vídeo de YouTube»
+(default when the song has no audio of its own): the official embedded player (`src/audio/youtube.ts`, youtube-nocookie) plays beside the
+grid and its current time drives it; nothing is downloaded or stored. Speeds 50/75/100 %. «Antes / Después» (in ⋯) shift the chords by 0.2 s.
+If the video cannot be used the synthesized chords take over. Bundled chart: Roxanne, with per-line tempo following the recording.
+
